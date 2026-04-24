@@ -157,8 +157,6 @@ describe("useChat", () => {
       {
         id: "msg-1",
         channelId: "channel-1",
-        title: "Nouveau message de alice",
-        body: "hello",
       },
     ]);
   });
@@ -203,7 +201,7 @@ describe("useChat", () => {
     });
   });
 
-  it("dismisses in-app toast notifications automatically and manually", () => {
+  it("dismisses in-app toast notifications without decreasing the grouped count", () => {
     jest.useFakeTimers();
     const { result } = renderHook(() => useChat());
 
@@ -219,24 +217,45 @@ describe("useChat", () => {
     expect(result.current.toastNotifications).toHaveLength(1);
 
     act(() => {
-      result.current.dismissToastNotification("msg-toast");
+      jest.advanceTimersByTime(1000);
+    });
+
+    emitWsEvent({
+      type: "message_new",
+      id: "msg-toast-2",
+      channel_id: "channel-9",
+      user_id: "user-9",
+      username: "zoe",
+      content: "toast body 2",
+    });
+
+    expect(result.current.toastNotifications).toHaveLength(2);
+
+    act(() => {
+      jest.advanceTimersByTime(11000);
+    });
+
+    expect(result.current.toastNotifications).toHaveLength(2);
+
+    act(() => {
+      jest.advanceTimersByTime(1000);
     });
 
     expect(result.current.toastNotifications).toEqual([]);
 
     emitWsEvent({
       type: "message_new",
-      id: "msg-auto",
-      channel_id: "channel-10",
-      user_id: "user-10",
-      username: "max",
-      content: "auto dismiss",
+      id: "msg-manual",
+      channel_id: "channel-9",
+      user_id: "user-9",
+      username: "zoe",
+      content: "manual dismiss",
     });
 
     expect(result.current.toastNotifications).toHaveLength(1);
 
     act(() => {
-      jest.advanceTimersByTime(12000);
+      result.current.dismissToastNotification("msg-manual");
     });
 
     expect(result.current.toastNotifications).toEqual([]);

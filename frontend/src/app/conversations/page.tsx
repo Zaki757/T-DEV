@@ -237,6 +237,7 @@ export default function ConversationsPage() {
       .map(([friendId, channelId]) => [friendId, unreadCountByChannel[channelId] ?? 0] as const)
       .filter(([, count]) => count > 0)
   );
+  const toastNotificationCount = chat.toastNotifications.length;
 
   return (
     <div className="relative flex h-screen max-h-screen flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
@@ -372,40 +373,36 @@ export default function ConversationsPage() {
         </div>
 
         <div className="relative flex min-w-0 flex-1 flex-col bg-transparent">
-          {chat.toastNotifications.length ? (
+          {toastNotificationCount ? (
             <div className="pointer-events-none absolute right-4 top-4 z-40 flex w-[min(320px,calc(100%-2rem))] flex-col gap-2.5">
-              {chat.toastNotifications.map((toast) => (
-                <div
-                  key={toast.id}
-                  className="pointer-events-auto rounded-[28px] border border-[rgba(255,76,76,0.28)] bg-[rgba(50,10,14,0.92)] px-4 py-3 shadow-[0_18px_36px_rgba(0,0,0,0.34)] backdrop-blur-md"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="mt-1.5 h-3 w-3 shrink-0 rounded-full bg-rose-500 shadow-[0_0_14px_rgba(244,63,94,0.95)]" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold uppercase tracking-[0.14em] text-rose-100">
-                        Nouveau message
-                      </p>
-                      <p className="mt-1 truncate text-xs text-rose-200/90">
-                        {toast.title.replace(/^Nouveau message de\s+/i, "")}
-                      </p>
-                      <p className="mt-1 line-clamp-2 break-words text-sm leading-5 text-white">
-                        {toast.body}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => chat.dismissToastNotification(toast.id)}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] text-rose-100/80 transition hover:border-[rgba(255,255,255,0.2)] hover:text-white"
-                      aria-label="Fermer la notification"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18" />
-                        <line x1="6" y1="6" x2="18" y2="18" />
-                      </svg>
-                    </button>
+              <div className="pointer-events-auto rounded-[28px] border border-[rgba(255,76,76,0.28)] bg-[rgba(50,10,14,0.92)] px-4 py-3 shadow-[0_18px_36px_rgba(0,0,0,0.34)] backdrop-blur-md">
+                <div className="flex items-start gap-3">
+                  <div className="mt-1.5 h-3 w-3 shrink-0 rounded-full bg-rose-500 shadow-[0_0_14px_rgba(244,63,94,0.95)]" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold uppercase tracking-[0.14em] text-rose-100">
+                      Nouveau message
+                    </p>
+                    <p className="mt-1 text-sm font-semibold leading-5 text-white">
+                      {toastNotificationCount} {toastNotificationCount > 1 ? "nouveaux messages" : "nouveau message"}
+                    </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      chat.toastNotifications.forEach((toast) => {
+                        chat.dismissToastNotification(toast.id);
+                      });
+                    }}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] text-rose-100/80 transition hover:border-[rgba(255,255,255,0.2)] hover:text-white"
+                    aria-label="Fermer les notifications"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
                 </div>
-              ))}
+              </div>
             </div>
           ) : null}
 

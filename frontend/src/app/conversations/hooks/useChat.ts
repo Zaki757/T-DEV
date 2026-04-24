@@ -10,8 +10,6 @@ type UseChatOptions = {
 type ChatToastNotification = {
   id: string;
   channelId: string;
-  title: string;
-  body: string;
 };
 
 const TOAST_NOTIFICATION_DURATION_MS = 12000;
@@ -32,7 +30,7 @@ export default function useChat(options?: UseChatOptions) {
   const prevChannelRef = useRef("");
   const activeChannelRef = useRef("");
   const seenMessageIdsRef = useRef<Set<string>>(new Set());
-  const toastTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const toastDismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasHydratedUnreadStateRef = useRef(false);
 
   const getUnreadStorageKey = useCallback(() => {
@@ -173,21 +171,20 @@ export default function useChat(options?: UseChatOptions) {
   }, []);
 
   const dismissToastNotification = useCallback((toastId: string) => {
-    const timer = toastTimersRef.current[toastId];
-    if (timer) {
-      clearTimeout(timer);
-      delete toastTimersRef.current[toastId];
-    }
-    setToastNotifications((prev) => prev.filter((toast) => toast.id !== toastId));
+    setToastNotifications((prev) => {
+      const next = prev.filter((toast) => toast.id !== toastId);
+      if (!next.length && toastDismissTimerRef.current) {
+        clearTimeout(toastDismissTimerRef.current);
+        toastDismissTimerRef.current = null;
+      }
+      return next;
+    });
   }, []);
 
   const pushToastNotification = useCallback((message: ChannelMessage) => {
     const currentUser = authService.getCurrentUser() as { id?: string } | null;
     if (message.user_id === currentUser?.id) return;
 
-    const preview = message.content.trim()
-      ? message.content.slice(0, 120)
-      : "Vous avez recu un nouveau message.";
     const toastId = message.id ?? `${message.channel_id}-${Date.now()}`;
 
     setToastNotifications((prev) => {
@@ -197,24 +194,24 @@ export default function useChat(options?: UseChatOptions) {
         {
           id: toastId,
           channelId: message.channel_id,
-          title: `Nouveau message de ${message.username}`,
-          body: preview,
         },
-      ].slice(-3);
+      ];
     });
 
-    const existingTimer = toastTimersRef.current[toastId];
-    if (existingTimer) {
-      clearTimeout(existingTimer);
+    if (toastDismissTimerRef.current) {
+      clearTimeout(toastDismissTimerRef.current);
     }
-    toastTimersRef.current[toastId] = setTimeout(() => {
-      dismissToastNotification(toastId);
+    toastDismissTimerRef.current = setTimeout(() => {
+      setToastNotifications([]);
+      toastDismissTimerRef.current = null;
     }, TOAST_NOTIFICATION_DURATION_MS);
-  }, [dismissToastNotification]);
+  }, []);
 
   useEffect(() => () => {
-    Object.values(toastTimersRef.current).forEach((timer) => clearTimeout(timer));
-    toastTimersRef.current = {};
+    if (toastDismissTimerRef.current) {
+      clearTimeout(toastDismissTimerRef.current);
+      toastDismissTimerRef.current = null;
+    }
   }, []);
 
   const handleWsMessage = useCallback(
