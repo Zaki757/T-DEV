@@ -88,7 +88,7 @@ jobs:
 
       - name: Lancer les tests backend avec couverture
         working-directory: ./backend
-        run: cargo tarpaulin --out Xml --output-dir coverage
+        run: cargo tarpaulin --out Xml --output-dir coverage --fail-under 70
         env:
           SQLX_OFFLINE: true
           JWT_SECRET: test_secret

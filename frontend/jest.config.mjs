@@ -11,6 +11,9 @@ const customJestConfig = {
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
   },
+  coverageThreshold: {
+    global: { lines: 70, functions: 70, branches: 70, statements: 70 },
+  },
 };
 
 const jestConfig = createJestConfig(customJestConfig);
